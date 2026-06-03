@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Playa del Carmen — Prototype</title>
+<style>
+:root {
+  --brand: #270570;
+  --brand-deep: #1b0450;
+  --frame-w: 360px;
+  --frame-h: 800px;
+  --ease: cubic-bezier(.22,.61,.36,1);
+  --dur: 320ms;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  background:
+    radial-gradient(ellipse at top, #1f0a4a 0%, #0a0220 70%);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  overflow: hidden;
+}
+
+.device-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.device-frame {
+  width: var(--frame-w);
+  height: var(--frame-h);
+  background: #000;
+  border-radius: 36px;
+  padding: 8px;
+  box-shadow:
+    0 30px 80px rgba(0,0,0,.55),
+    0 0 0 1.5px rgba(255,255,255,.08) inset;
+  position: relative;
+}
+
+.stack {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 28px;
+  overflow: hidden;
+  background: var(--brand-deep);
+}
+
+/* ---- SCREENS ---- */
+.screen {
+  position: absolute;
+  inset: 0;
+  background: var(--brand);
+  transform: translate3d(100%, 0, 0);
+  transition: transform var(--dur) var(--ease);
+  will-change: transform;
+  overflow: hidden;
+}
+
+.screen.active {
+  transform: translate3d(0, 0, 0);
+  z-index: 2;
+}
+
+.screen.behind {
+  transform: translate3d(-20%, 0, 0);
+  z-index: 1;
+}
+
+.screen.in-front {
+  transform: translate3d(100%, 0, 0);
+  z-index: 3;
+}
+
+.screen .bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+  background-position: top left;
+  background-size: 100% 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ---- TAP TARGETS ---- */
+.hits {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+}
+.tap {
+  position: absolute;
+  cursor: pointer;
+  background: transparent;
+  border-radius: 12px;
+  transition: background-color 120ms ease;
+}
+.tap:active {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.debug .tap {
+  background: rgba(255, 80, 200, 0.22);
+  outline: 1px dashed rgba(255, 80, 200, .8);
+}
+
+/* ---- TABS (animated pill) ---- */
+.tabs {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  background: #3D1E80;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.tab-pill {
+  position: absolute;
+  top: 18%;
+  height: 64%;
+  width: 33%;
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: 0 1px 2px rgba(0,0,0,.18);
+  transition:
+    left var(--dur) var(--ease),
+    width var(--dur) var(--ease);
+  left: 0;
+  z-index: 1;
+}
+.tab-hit {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  z-index: 3;
+  pointer-events: auto;
+  font: inherit;
+  color: transparent;
+}
+.tab-label {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  pointer-events: none;
+  transition: color var(--dur) var(--ease);
+  padding: 0 8px;
+  text-align: center;
+  line-height: 1;
+  z-index: 2;
+}
+.tab-label.active {
+  color: var(--brand);
+}
+
+/* ---- BOTTOM SHEET ---- */
+.sheet-host {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+  visibility: hidden;
+}
+.sheet-host.open { visibility: visible; pointer-events: auto; }
+
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease);
+}
+.sheet-host.open .sheet-backdrop { opacity: 1; }
+
+.sheet {
+  position: relative;
+  width: 100%;
+  max-height: 88%;
+  background: #fff;
+  color: #1c1c1c;
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -8px 28px rgba(0,0,0,.25);
+  transform: translateY(100%);
+  transition: transform var(--dur) var(--ease);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.sheet-host.open .sheet { transform: translateY(0); }
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 8px;
+  border-bottom: 1px solid rgba(0,0,0,.06);
+  flex-shrink: 0;
+}
+.sheet-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1c1c1c;
+}
+.sheet-close {
+  background: transparent;
+  border: 0;
+  padding: 6px;
+  border-radius: 999px;
+  color: #555;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.sheet-close:active { background: rgba(0,0,0,.06); }
+
+.sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 16px;
+}
+.sheet-footer {
+  padding: 12px 16px 16px;
+  border-top: 1px solid rgba(0,0,0,.06);
+  flex-shrink: 0;
+}
+.sheet-cta {
+  width: 100%;
+  background: var(--brand);
+  color: #fff;
+  border: 0;
+  padding: 12px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+.sheet-cta:active { background: var(--brand-deep); }
+.sheet-cta:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ---- TOGGLE SWITCH ---- */
+.toggle {
+  position: absolute;
+  z-index: 6;
+  background: #B8BBC2;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease);
+}
+.toggle::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(100% - 4px);
+  aspect-ratio: 1;
+  max-width: calc(50% - 2px);
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: 0 1px 2px rgba(0,0,0,.2);
+  transition: transform var(--dur) var(--ease);
+}
+.toggle.on { background: var(--brand); }
+.toggle.on::after { transform: translateX(100%); }
+
+/* ---- CALENDAR ---- */
+.cal { user-select: none; }
+.cal-month { margin-bottom: 18px; }
+.cal-month-label {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1c1c1c;
+  padding: 0 2px 12px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  text-transform: capitalize;
+}
+.cal-month-year {
+  font-size: 14px;
+  font-weight: 500;
+  color: #888;
+  text-transform: none;
+}
+.cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #444;
+  letter-spacing: .04em;
+  padding: 8px 0;
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  row-gap: 4px;
+  column-gap: 0;
+}
+.cal-day {
+  height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  color: #1c1c1c;
+  position: relative;
+  z-index: 1;
+}
+.cal-day.empty { visibility: hidden; cursor: default; }
+.cal-day.disabled { color: #c8c8c8; cursor: not-allowed; }
+.cal-day.weekend { font-weight: 700; }
+.cal-day:not(.empty):not(.disabled):not(.start):not(.end):hover {
+  background: rgba(39,5,112,.06);
+  border-radius: 4px;
+}
+.cal-day.today { color: var(--brand); font-weight: 700; }
+.cal-day.today::after {
+  content: "HOY";
+  position: absolute;
+  bottom: 4px;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: var(--brand);
+}
+.cal-day.in-range {
+  background: rgba(39,5,112,.10);
+}
+.cal-day.start, .cal-day.end {
+  background: var(--brand);
+  color: #fff;
+  font-weight: 700;
+  border-radius: 8px;
+}
+.cal-day.start.today::after, .cal-day.end.today::after { color: #fff; }
+
+.sheet-footer.cal-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+}
+.sheet-btn-text {
+  background: transparent;
+  border: 0;
+  color: var(--brand);
+  font-weight: 700;
+  font-size: 14px;
+  padding: 10px 14px;
+  cursor: pointer;
+  border-radius: 999px;
+}
+.sheet-btn-text:active { background: rgba(39,5,112,.08); }
+.sheet-btn-text:disabled { opacity: .35; cursor: not-allowed; }
+.sheet-footer.cal-footer .sheet-cta {
+  width: auto;
+  padding: 12px 28px;
+}
+
+/* ---- COUNTER ---- */
+.counter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(0,0,0,.06);
+}
+.counter-row:last-child { border-bottom: 0; }
+.counter-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.counter-name { font-weight: 600; font-size: 14px; }
+.counter-hint { font-size: 11px; color: #777; }
+.counter-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.counter-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1.5px solid var(--brand);
+  background: transparent;
+  color: var(--brand);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.counter-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.counter-btn:not(:disabled):active { background: rgba(39,5,112,.08); }
+.counter-value {
+  min-width: 18px;
+  text-align: center;
+  font-weight: 600;
+}
+
+/* ---- LOCATION AUTOCOMPLETE ---- */
+.loc-input-wrap {
+  position: relative;
+  margin: 4px 0 8px;
+}
+.loc-input {
+  width: 100%;
+  border: 1.5px solid #d0d4dc;
+  border-radius: 10px;
+  padding: 14px 16px 14px 44px;
+  font-size: 15px;
+  outline: none;
+  background: #fff;
+  color: #1c1c1c;
+}
+.loc-input:focus {
+  border-color: var(--brand);
+}
+.loc-input-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #555;
+}
+.loc-helper {
+  font-size: 12px;
+  color: #777;
+  padding: 2px 4px 14px;
+}
+
+.loc-quick {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  background: #f1ecfb;
+  border-radius: 10px;
+  cursor: pointer;
+  margin-bottom: 18px;
+  border: 0;
+  width: 100%;
+  text-align: left;
+}
+.loc-quick:active { background: #e5dff5; }
+.loc-quick-icon {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--brand);
+  flex-shrink: 0;
+}
+.loc-quick-text {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--brand);
+}
+
+.loc-section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px;
+  background: #f3f4f6;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #1c1c1c;
+  letter-spacing: .04em;
+  margin-bottom: 0;
+}
+.loc-section-head svg { color: #1c1c1c; }
+
+.loc-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.loc-result {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 4px;
+  cursor: pointer;
+  border-bottom: 1px solid #eaecf0;
+}
+.loc-result:last-child { border-bottom: 0; }
+.loc-result:active { background: rgba(0,0,0,.03); }
+.loc-result-thumb {
+  width: 60px;
+  height: 60px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  background-size: cover;
+  background-position: center;
+  background-color: #d0d4dc;
+}
+.loc-result-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1c1c1c;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loc-result.compact {
+  padding: 10px 4px;
+  gap: 12px;
+  border-bottom: 1px solid #eaecf0;
+}
+.loc-result.compact .loc-result-thumb {
+  width: 32px;
+  height: 32px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--brand);
+  border-radius: 0;
+}
+.loc-result.compact .loc-result-name {
+  font-weight: 500;
+}
+.loc-result.compact .loc-result-name b { color: var(--brand); font-weight: 700; }
+
+/* ---- DEV CONTROLS ---- */
+.dev-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: rgba(255,255,255,.6);
+  font-size: 12px;
+}
+#reset-btn {
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.18);
+  color: #fff;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 12px;
+}
+#reset-btn:hover { background: rgba(255,255,255,.14); }
+.hint { opacity: .55; }
+</style>
+</head>
+<body>
+  <div class="device-wrap">
+    <div class="device-frame">
+      <div class="stack" id="stack">
+
+        <!-- HOME -->
+        <section class="screen" data-screen="home">
+          <div class="bg" style="background-image:url('Home.svg')"></div>
+          <div class="hits">
+            <div class="tap" data-go="caja" style="top:3.2%;left:3%;width:80%;height:7.5%"></div>
+          </div>
+        </section>
+
+        <!-- CAJA (CHECKOUT) -->
+        <section class="screen" data-screen="caja">
+          <div class="bg" style="background-image:url('Caja.svg')"></div>
+          <div class="hits">
+            <div class="tap" data-back="1" style="top:2%;left:2%;width:11%;height:6%"></div>
+            <div class="tap" data-go="search_empty" style="top:9.5%;left:3%;width:94%;height:7.5%"></div>
+            <div class="tap" data-go="sofia" style="top:23%;left:3%;width:30%;height:5%"></div>
+            <div class="tap" style="top:23%;left:35%;width:25%;height:5%"></div>
+            <div class="tap" data-go="alojamiento" style="top:23%;left:62%;width:35%;height:5%"></div>
+            <div class="tap" data-go="vuelos" style="top:30%;left:3%;width:25%;height:5%"></div>
+            <div class="tap" data-go="actividades" style="top:30%;left:30%;width:32%;height:5%"></div>
+            <div class="tap" data-go="paquetes" style="top:30%;left:64%;width:30%;height:5%"></div>
+            <div class="tap" data-go="autos" style="top:37%;left:3%;width:25%;height:5%"></div>
+            <div class="tap" data-go="disney" style="top:37%;left:30%;width:26%;height:5%"></div>
+            <div class="tap" data-go="universal" style="top:37%;left:58%;width:32%;height:5%"></div>
+            <div class="tap" data-go="asistencia" style="top:44%;left:3%;width:28%;height:5%"></div>
+            <div class="tap" data-go="traslados" style="top:44%;left:33%;width:30%;height:5%"></div>
+          </div>
+        </section>
+
+        <!-- SEARCH EMPTY -->
+        <section class="screen" data-screen="search_empty">
+          <div class="bg" style="background-image:url('Buscador_empty.svg')"></div>
+          <div class="hits">
+            <div class="tap" data-back="1" style="top:2%;left:2%;width:11%;height:6%"></div>
+            <div class="tap" data-go="search_screen" style="top:10%;left:3%;width:94%;height:11%"></div>
+            <div class="tap" data-go="search_screen" style="top:25%;left:0;width:100%;height:75%"></div>
+          </div>
+        </section>
+
+        <!-- SEARCH SCREEN (BUSCADOR) -->
+        <section class="screen" data-screen="search_screen">
+          <div class="bg" style="background-image:url('Buscador.svg')"></div>
+          <div class="hits">
+            <div class="tap" data-back="1" style="top:2%;left:2%;width:11%;height:6%"></div>
+            <div class="tap" data-go="playa_del_carmen" style="top:21%;left:0;width:100%;height:5%"></div>
+            <div class="tap" data-go="playa_del_carmen" style="top:51%;left:0;width:100%;height:5%"></div>
+          </div>
+        </section>
+
+        <!-- PLAYA DEL CARMEN -->
+        <section class="screen" data-screen="playa_del_carmen">
+          <div class="bg" style="background-image:url('Playa%20del%20carmen.png')"></div>
+          <div class="hits">
+            <div class="tap" data-back-to="caja" style="top:4.5%;left:1%;width:11%;height:5%"></div>
+            <div class="tap" data-go="playa_lodging" style="top:4%;left:18%;width:55%;height:6.5%"></div>
+          </div>
+        </section>
+
+        <!-- PLAYA LODGING -->
+        <section class="screen" data-screen="playa_lodging">
+          <div class="bg" style="background-image:url('Alojamiento_playa.svg')"></div>
+          <div class="hits">
+            <div class="tap" data-back="1" style="top:4%;left:2%;width:11%;height:6%"></div>
+            <div class="tap" data-picker="location" data-title="¿A dónde querés ir?" data-quick="Alojamientos cercanos a mí" style="top:16.5%;left:3.5%;width:90%;height:7%"></div>
+            <div class="tap" data-picker="calendar" data-title="Seleccioná las fechas" style="top:25%;left:3.5%;width:90%;height:7%"></div>
+            <div class="tap" data-picker="counter-rooms" style="top:37.5%;left:3.5%;width:90%;height:7%"></div>
+          </div>
+          <div data-toggle="off" style="top:33%;left:3.7%;width:11.5%;height:3.1%"></div>
+          <div class="tabs" data-tabs="playa_lodging"
+               style="top:8%;left:3.5%;width:89%;height:7%"
+               data-positions="0,33,55">
+            <div class="tab-pill" data-default="0"></div>
+            <button class="tab-hit" data-idx="0"></button>
+            <button class="tab-hit" data-idx="1"></button>
+            <button class="tab-hit" data-idx="2"></button>
+            <span class="tab-label" data-idx="0">Todos</span>
+            <span class="tab-label" data-idx="1">Hoteles</span>
+            <span class="tab-label" data-idx="2">Alquileres temporales</span>
+          </div>
+        </section>
+
+        <!-- SOFIA -->
+        <section class="screen" data-screen="sofia">
+          <div class="bg" style="background-image:url('Sofia.svg')"></div>
+          <div class="hits">
+            <div class="tap" data-back="1" style="top:4%;left:2%;width:11%;height:6%"></div>
+          </div>
+        </section>
+
+        <!-- ALOJAMIENTO -->
+        <section class="screen" data-screen="alojamiento">
+          <div class="bg" style="background-image:url('Alojamiento.svg')"></div>
+          <div class="hits">
+            <div class="tap" data-back="1" style="top:4%;left:2%;width:11%;height:6%"></div>
+            <div class="tap" data-picker="location" data-title="¿A dónde querés ir?" data-quick="Alojamientos cercanos a mí" style="top:16.5%;left:3.5%;width:90%;height:7%"></div>
+            <div class="tap" data-picker="calendar" data-title="Seleccioná las fechas" style="top:25%;left:3.5%;width:90%;height:7%"></div>
+            <div class="tap" data-picker="counter-rooms" style="top:37.5%;left:3.5%;width:90%;height:7%"></div>
+          </div>
+          <div data-toggle="off" style="top:33%;left:3.7%;width:11.5%;height:3.1%"></div>
+          <div class="tabs" data-tabs="alojamiento"
+               style="top:8%;left:3.5%;width:89%;height:7%"
+               data-positions="0,33,55">
+            <div class="tab-pill" data-default="0"></div>
+            <button class="tab-hit" data-idx="0"></button>
+            <button class="tab-hit" data-idx="1"></button>
+            <button class="tab-hit" data-idx="2"></button>
+            <span class="tab-label" data-idx="0">Todos</span>
+            <span class="tab-label" data-idx="1">Hoteles</span>
+            <span class="tab-label" data-idx="2">Alquileres temporales</span>
+          </div>
+        </section>
+
+        <!-- VUELOS -->
+        <section class="screen" data-screen="vuelos">
+          <div class="bg" style="background-image:url('Vuelos.svg')"></div>
+          <div class="hits">
+            <div class="tap" data-back="1" style="top:4%;left:2%;width:11%;height:6%"></div>
+            <div class="tap" data-picker="location" data-title="Ingresá tu ciudad de partida" data-placeholder="Origen" data-featured="false" style="top:16.5%;left:3.5%;width:80%;height:7%"></div>
+            <div class="tap" data-picker="location" data-title="Ingresá tu ciudad de destino" data-placeholder="Destino" data-featured="false" style="top:23.5%;left:3.5%;width:80%;height:7%"></div>
+            <div class="tap" data-picker="calendar" data-title="Seleccioná las fechas" style="top:32%;left:3.5%;width:90%;height:7%"></div>
+            <div class="tap" data-picker="counter-pax-class" style="top:45.5%;left:3.5%;width:90%;height:7%"></div>
+          </div>
+          <div data-toggle="off" style="top:40.7%;left:3.7%;width:11.5%;height:3.1%"></div>
+          <div class="tabs" data-tabs="vuelos"
+               style="top:8%;left:3.5%;width:89%;height:7%"
+               data-positions="0,33,66">
+            <div class="tab-pill" data-default="0"></div>
+            <button class="tab-hit" data-idx="0"></button>
+            <button class="tab-hit" data-idx="1"></button>
+            <button class="tab-hit" data-idx="2"></button>
+            <span class="tab-label" data-idx="0">Ida y vuelta</span>
+            <span class="tab-label" data-idx="1">Solo ida</span>
+            <span class="tab-label" data-idx="2">Multidestino</span>
+          </div>
+        </section>
+
+        <!-- ACTIVIDADES -->
+        <section class="screen" data-screen="actividades">
+          <div class="bg" style="background-image:url('Actividaes.svg')"></div>
+          <div class="hits">
+            <div class="tap" data-back="1" style="top:4%;left:2%;width:11%;height:6%"></div>
+            <div class="tap" data-picker="location" data-title="¿A dónde querés ir?" data-quick="Actividades cercanas a mí" style="top:8%;left:3.5%;width:90%;height:7%"></div>
+            <div class="tap" data-picker="calendar" data-title="Seleccioná las fechas" style="top:16.5%;left:3.5%;width:90%;height:7%"></div>
+          </div>
+        </section>
+
+        <!-- PAQUETES -->
+        <section class="screen" data-screen="paquetes">
+          <div class="bg" style="background-image:url('Paquetes.svg')"></div>
+          <div class="hits">
+            <div class="tap" data-back="1" style="top:4%;left:2%;width:11%;height:6%"></div>
+            <div class="tap" data-picker="location" data-title="Ingresá tu ciudad de partida" data-placeholder="Origen" data-featured="false" style="top:8%;left:3.5%;width:80%;height:7%"></div>
+            <div class="tap" data-picker="location" data-title="¿A dónde querés ir?" data-placeholder="Destino" data-quick="Alojamientos cercanos a mí" style="top:15%;left:3.5%;width:80%;height:7%"></div>
+            <div class="tap" data-picker="calendar" data-title="Seleccioná las fechas" style="top:23.5%;left:3.5%;width:90%;height:7%"></div>
+            <div class="tap" data-picker="counter-rooms" style="top:32%;left:3.5%;width:90%;height:7%"></div>
+          </div>
+        </section>
+
+        <!-- AUTOS -->
+        <section class="screen" data-screen="autos">
+          <div class="bg" style="background-image:url('Autos.svg')"></div>
+          <div class="hits">
+            <div class="tap" data-back="1" style="top:4%;left:2%;width:11%;height:6%"></div>
+            <div class="tap" data-picker="location" data-title="Ingresá una ciudad o aeropuerto" data-placeholder="Lugar de retiro" data-featured="false" style="top:8%;left:3.5%;width:90%;height:7%"></div>
+            <div class="tap" data-picker="calendar" data-title="Retiro" style="top:21%;left:3.5%;width:60%;height:7%"></div>
+            <div class="tap" data-picker="time" style="top:21%;left:64%;width:30%;height:7%"></div>
+            <div class="tap" data-picker="calendar" data-title="Devolución" style="top:29.5%;left:3.5%;width:60%;height:7%"></div>
+            <div class="tap" data-picker="time" style="top:29.5%;left:64%;width:30%;height:7%"></div>
+          </div>
+          <div data-toggle="off" style="top:16.5%;left:3.7%;width:11.5%;height:3.1%"></div>
+          <div data-toggle="off" style="top:38%;left:3.7%;width:11.5%;height:3.1%"></div>
+        </section>
+
+        <!-- DISNEY -->
+        <section class="screen" data-screen="disney">
+          <div class="bg" style="background-image:url('Disney.png')"></div>
+          <div class="hits">
+            <div class="tap" data-back="1" style="top:4%;left:2%;width:11%;height:5%"></div>
+          </div>
+        </section>
+
+        <!-- UNIVERSAL -->
+        <section class="screen" data-screen="universal">
+          <div class="bg" style="background-image:url('Orlando.png')"></div>
+          <div class="hits">
+            <div class="tap" data-back="1" style="top:4%;left:2%;width:11%;height:5%"></div>
+          </div>
+        </section>
+
+        <!-- ASISTENCIA -->
+        <section class="screen" data-screen="asistencia">
+          <div class="bg" style="background-image:url('Asistencia.svg')"></div>
+          <div class="hits">
+            <div class="tap" data-back="1" style="top:4%;left:2%;width:11%;height:6%"></div>
+            <div class="tap" data-picker="calendar" data-title="Seleccioná las fechas" style="top:16.5%;left:3.5%;width:90%;height:7%"></div>
+            <div class="tap" data-picker="counter-pax" style="top:24.5%;left:3.5%;width:90%;height:7%"></div>
+          </div>
+          <div class="tabs" data-tabs="asistencia"
+               style="top:8%;left:3.5%;width:89%;height:7%"
+               data-positions="0,50">
+            <div class="tab-pill" data-default="0"></div>
+            <button class="tab-hit" data-idx="0"></button>
+            <button class="tab-hit" data-idx="1"></button>
+            <span class="tab-label" data-idx="0">Destino internacional</span>
+            <span class="tab-label" data-idx="1">Destino nacional</span>
+          </div>
+        </section>
+
+        <!-- TRASLADOS -->
+        <section class="screen" data-screen="traslados">
+          <div class="bg" style="background-image:url('Traslados.svg')"></div>
+          <div class="hits">
+            <div class="tap" data-back="1" style="top:4%;left:2%;width:11%;height:6%"></div>
+            <div class="tap" data-picker="location" data-title="Ingresá un aeropuerto" data-placeholder="Desde" data-featured="false" style="top:16.5%;left:3.5%;width:90%;height:7%"></div>
+            <div class="tap" data-picker="location" data-title="Ingresá un hotel o dirección" data-placeholder="Hasta" data-featured="false" style="top:23.5%;left:3.5%;width:90%;height:7%"></div>
+            <div class="tap" data-picker="calendar" data-title="Partidas / Regreso" style="top:32%;left:3.5%;width:90%;height:7%"></div>
+            <div class="tap" data-picker="calendar" data-title="Llegada del vuelo" style="top:44%;left:3.5%;width:60%;height:7%"></div>
+            <div class="tap" data-picker="time" style="top:44%;left:64%;width:30%;height:7%"></div>
+          </div>
+          <div data-toggle="off" style="top:40%;left:3.7%;width:11.5%;height:3.1%"></div>
+          <div class="tabs" data-tabs="traslados"
+               style="top:8%;left:3.5%;width:89%;height:7%"
+               data-positions="0,50">
+            <div class="tab-pill" data-default="0"></div>
+            <button class="tab-hit" data-idx="0"></button>
+            <button class="tab-hit" data-idx="1"></button>
+            <span class="tab-label" data-idx="0">Desde el aeropuerto</span>
+            <span class="tab-label" data-idx="1">Hacia el aeropuerto</span>
+          </div>
+        </section>
+
+        <!-- Global sheet host -->
+        <div class="sheet-host" id="sheet-host">
+          <div class="sheet-backdrop" data-sheet-close></div>
+          <div class="sheet" id="sheet">
+            <div class="sheet-header">
+              <div class="sheet-title" id="sheet-title">Title</div>
+              <button class="sheet-close" data-sheet-close aria-label="Close">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            <div class="sheet-body" id="sheet-body"></div>
+            <div class="sheet-footer" id="sheet-footer">
+              <button class="sheet-btn-text" id="sheet-clear" style="display:none">Apagar</button>
+              <button class="sheet-cta" id="sheet-cta">Aplicar</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="dev-controls">
+      <button id="reset-btn" title="Reset to home">↺ Reset</button>
+      <span class="hint">Tap chips & buttons · swipe-right or back arrow to go back</span>
+    </div>
+  </div>
+
+  <script>
+// Playa del Carmen prototype — navigation + tab animation + form components
+(() => {
+  const stack = document.getElementById('stack');
+  const screens = Array.from(stack.querySelectorAll('.screen'));
+  const byId = Object.fromEntries(screens.map(s => [s.dataset.screen, s]));
+
+  const HOME = 'home';
+  let history = [HOME];
+  let animating = false;
+
+  // ---------- Navigation ----------
+  function setActive(id, { direction = 'forward', instant = false } = {}) {
+    if (animating && !instant) return;
+    const next = byId[id];
+    if (!next) return;
+    const prev = stack.querySelector('.screen.active');
+
+    if (!prev) {
+      next.classList.add('active');
+      return;
+    }
+    if (prev === next) return;
+
+    animating = !instant;
+    screens.forEach(s => s.classList.remove('behind', 'in-front'));
+
+    if (direction === 'forward') {
+      next.classList.add('in-front');
+      void next.offsetWidth;
+      next.classList.remove('in-front');
+      next.classList.add('active');
+      prev.classList.remove('active');
+      prev.classList.add('behind');
+    } else {
+      next.classList.remove('behind');
+      next.classList.add('active');
+      prev.classList.remove('active');
+      prev.classList.add('in-front');
+    }
+
+    const onEnd = (e) => {
+      if (e.propertyName !== 'transform') return;
+      prev.removeEventListener('transitionend', onEnd);
+      prev.classList.remove('behind', 'in-front');
+      animating = false;
+    };
+    if (instant) {
+      animating = false;
+    } else {
+      prev.addEventListener('transitionend', onEnd);
+      setTimeout(() => {
+        prev.classList.remove('behind', 'in-front');
+        animating = false;
+      }, 600);
+    }
+  }
+
+  function goTo(id) {
+    if (id === history[history.length - 1]) return;
+    history.push(id);
+    setActive(id, { direction: 'forward' });
+  }
+
+  function goBack() {
+    if (history.length <= 1) return;
+    history.pop();
+    const prev = history[history.length - 1];
+    setActive(prev, { direction: 'back' });
+  }
+
+  function goBackTo(targetId) {
+    const idx = history.lastIndexOf(targetId);
+    if (idx === -1) return goBack();
+    if (idx === history.length - 1) return;
+    history = history.slice(0, idx + 1);
+    setActive(targetId, { direction: 'back' });
+  }
+
+  function resetToHome() {
+    history = [HOME];
+    screens.forEach(s => s.classList.remove('active', 'behind', 'in-front'));
+    byId[HOME].classList.add('active');
+  }
+
+  stack.addEventListener('click', (e) => {
+    const target = e.target.closest('[data-go], [data-back], [data-back-to]');
+    if (!target) return;
+    if (target.dataset.backTo) {
+      goBackTo(target.dataset.backTo);
+    } else if (target.dataset.back) {
+      goBack();
+    } else if (target.dataset.go) {
+      goTo(target.dataset.go);
+    }
+  });
+
+  // ---------- Swipe-to-go-back ----------
+  let touchStartX = null, touchStartY = null, touchStartT = 0;
+  stack.addEventListener('touchstart', (e) => {
+    const t = e.changedTouches[0];
+    if (t.clientX < 30) {
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+      touchStartT = Date.now();
+    }
+  }, { passive: true });
+  stack.addEventListener('touchend', (e) => {
+    if (touchStartX == null) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStartX;
+    const dy = Math.abs(t.clientY - touchStartY);
+    const dt = Date.now() - touchStartT;
+    if (dx > 70 && dy < 50 && dt < 600) goBack();
+    touchStartX = touchStartY = null;
+  });
+
+  // ---------- Tabs ----------
+  function setupTabs(container) {
+    const positionsAttr = container.dataset.positions || '0,33,66';
+    const positions = positionsAttr.split(',').map(Number);
+    const tabCount = positions.length;
+    const tabWidthPct = 100 / tabCount;
+    const pill = container.querySelector('.tab-pill');
+    const hits = container.querySelectorAll('.tab-hit');
+    const labels = container.querySelectorAll('.tab-label');
+
+    hits.forEach((h, i) => {
+      h.style.left = `${i * tabWidthPct}%`;
+      h.style.width = `${tabWidthPct}%`;
+    });
+    labels.forEach((l, i) => {
+      l.style.left = `${i * tabWidthPct}%`;
+      l.style.width = `${tabWidthPct}%`;
+    });
+
+    const defaultIdx = Number(pill.dataset.default || 0);
+    function setActiveTab(idx) {
+      pill.style.left = `${idx * tabWidthPct}%`;
+      pill.style.width = `${tabWidthPct}%`;
+      labels.forEach((l, i) => l.classList.toggle('active', i === idx));
+    }
+    setActiveTab(defaultIdx);
+
+    hits.forEach((h, i) => {
+      h.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setActiveTab(i);
+      });
+    });
+  }
+  document.querySelectorAll('.tabs[data-tabs]').forEach(setupTabs);
+
+  document.getElementById('reset-btn').addEventListener('click', resetToHome);
+
+  if (location.search.includes('debug=1')) document.body.classList.add('debug');
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'd' || e.key === 'D') document.body.classList.toggle('debug');
+    if (e.key === 'Escape') resetToHome();
+    if (e.key === 'Backspace' || e.key === 'ArrowLeft') goBack();
+  });
+
+  // ---------- Bottom sheet ----------
+  const sheetHost = document.getElementById('sheet-host');
+  const sheetTitle = document.getElementById('sheet-title');
+  const sheetBody = document.getElementById('sheet-body');
+  const sheetCta = document.getElementById('sheet-cta');
+  const sheetClear = document.getElementById('sheet-clear');
+  const sheetFooter = document.getElementById('sheet-footer');
+  let onApply = null;
+  let onClear = null;
+
+  function openSheet({ title, body, ctaText = 'Aplicar', ctaEnabled = true, hideCta = false, apply, clearText, onClear: clearFn, footerClass }) {
+    sheetTitle.textContent = title;
+    sheetBody.innerHTML = '';
+    if (typeof body === 'string') sheetBody.innerHTML = body;
+    else if (body) sheetBody.appendChild(body);
+    sheetCta.textContent = ctaText;
+    sheetCta.disabled = !ctaEnabled;
+    sheetFooter.style.display = hideCta ? 'none' : '';
+    sheetFooter.className = 'sheet-footer' + (footerClass ? ' ' + footerClass : '');
+    sheetClear.style.display = clearText ? '' : 'none';
+    if (clearText) sheetClear.textContent = clearText;
+    onApply = apply || null;
+    onClear = clearFn || null;
+    sheetHost.classList.add('open');
+  }
+  function closeSheet() {
+    sheetHost.classList.remove('open');
+    onApply = null;
+    onClear = null;
+  }
+  function setCtaEnabled(en) { sheetCta.disabled = !en; }
+
+  sheetHost.addEventListener('click', (e) => {
+    if (e.target.closest('[data-sheet-close]')) closeSheet();
+  });
+  sheetCta.addEventListener('click', () => {
+    if (onApply) onApply();
+    closeSheet();
+  });
+  sheetClear.addEventListener('click', () => {
+    if (onClear) onClear();
+  });
+
+  // ---------- Toggles ----------
+  function initToggles() {
+    document.querySelectorAll('[data-toggle]').forEach(el => {
+      el.classList.add('toggle');
+      if (el.dataset.toggle === 'on') el.classList.add('on');
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        el.classList.toggle('on');
+      });
+    });
+  }
+
+  // ---------- Calendar ----------
+  const MONTHS_ES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const WEEKDAYS_SUN_FIRST = ['DOM','LUN','MAR','MIÉ','JUE','VIE','SÁB'];
+  function openCalendar(opts = {}) {
+    const today = new Date(); today.setHours(0,0,0,0);
+    let start = opts.start || null, end = opts.end || null;
+    const MONTHS_TO_RENDER = 12;
+
+    const root = document.createElement('div');
+    root.className = 'cal';
+
+    function fmt(d) {
+      return `${d.getDate()} ${MONTHS_ES[d.getMonth()].slice(0,3)}. ${d.getFullYear()}`;
+    }
+    function sameDay(a, b) { return a && b && a.getTime() === b.getTime(); }
+    function inRange(d) { return start && end && d > start && d < end; }
+    function ymd(d) { return d ? `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}` : ''; }
+
+    function render() {
+      let html = '';
+      for (let i = 0; i < MONTHS_TO_RENDER; i++) {
+        const date = new Date(today.getFullYear(), today.getMonth() + i, 1);
+        const y = date.getFullYear(), m = date.getMonth();
+        const monthName = MONTHS_ES[m];
+        const lastDay = new Date(y, m + 1, 0).getDate();
+        const startOffset = new Date(y, m, 1).getDay();
+        let cells = '';
+        for (let p = 0; p < startOffset; p++) cells += '<div class="cal-day empty"></div>';
+        for (let d = 1; d <= lastDay; d++) {
+          const dt = new Date(y, m, d);
+          const disabled = dt < today;
+          const dow = dt.getDay();
+          let cls = 'cal-day';
+          if (disabled) cls += ' disabled';
+          if (dow === 0 || dow === 6) cls += ' weekend';
+          if (sameDay(dt, today)) cls += ' today';
+          if (sameDay(dt, start)) cls += ' start';
+          if (sameDay(dt, end)) cls += ' end';
+          if (inRange(dt)) cls += ' in-range';
+          cells += `<div class="${cls}" data-date="${ymd(dt)}">${d}</div>`;
+        }
+        html += `
+          <div class="cal-month">
+            <div class="cal-month-label">${monthName} <span class="cal-month-year">${y}</span></div>
+            <div class="cal-weekdays">${WEEKDAYS_SUN_FIRST.map(w => `<div>${w}</div>`).join('')}</div>
+            <div class="cal-grid">${cells}</div>
+          </div>
+        `;
+      }
+      root.innerHTML = html;
+
+      root.querySelectorAll('.cal-day[data-date]').forEach(cell => {
+        cell.onclick = () => {
+          if (cell.classList.contains('disabled')) return;
+          const [yy, mm, dd] = cell.dataset.date.split('-').map(Number);
+          const picked = new Date(yy, mm, dd);
+          if (!start || (start && end)) { start = picked; end = null; }
+          else if (picked < start) { start = picked; }
+          else if (sameDay(picked, start)) { /* no-op */ }
+          else { end = picked; }
+          setCtaEnabled(!!start);
+          render();
+        };
+      });
+    }
+
+    render();
+    openSheet({
+      title: opts.title || 'Seleccioná la fecha',
+      body: root,
+      ctaText: 'Aplicar',
+      ctaEnabled: !!start,
+      footerClass: 'cal-footer',
+      clearText: 'Apagar',
+      onClear: () => { start = null; end = null; setCtaEnabled(false); render(); },
+      apply: () => opts.onApply && opts.onApply({ start, end, formatted: start ? (end ? `${fmt(start)} — ${fmt(end)}` : fmt(start)) : '' })
+    });
+  }
+
+  // ---------- Counter ----------
+  function openCounter(opts = {}) {
+    const rows = opts.rows.map(r => ({ ...r, value: r.value ?? r.min ?? 0 }));
+    const root = document.createElement('div');
+    function render() {
+      root.innerHTML = rows.map((r, i) => `
+        <div class="counter-row">
+          <div class="counter-label">
+            <span class="counter-name">${r.label}</span>
+            ${r.hint ? `<span class="counter-hint">${r.hint}</span>` : ''}
+          </div>
+          <div class="counter-controls">
+            <button class="counter-btn" data-i="${i}" data-d="-1" ${r.value <= r.min ? 'disabled' : ''}>−</button>
+            <span class="counter-value">${r.value}</span>
+            <button class="counter-btn" data-i="${i}" data-d="1" ${r.value >= r.max ? 'disabled' : ''}>+</button>
+          </div>
+        </div>
+      `).join('');
+      root.querySelectorAll('.counter-btn').forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.i);
+          const d = Number(btn.dataset.d);
+          rows[i].value = Math.max(rows[i].min, Math.min(rows[i].max, rows[i].value + d));
+          render();
+        };
+      });
+    }
+    render();
+    openSheet({
+      title: opts.title || 'Seleccioná',
+      body: root,
+      ctaText: 'Aplicar',
+      apply: () => opts.onApply && opts.onApply(Object.fromEntries(rows.map(r => [r.key, r.value])))
+    });
+  }
+
+  // ---------- Location autocomplete ----------
+  const LOC_SAMPLES = [
+    'Playa del Carmen, Quintana Roo, México',
+    'Cancún, Quintana Roo, México',
+    'Tulum, Quintana Roo, México',
+    'Cozumel, Quintana Roo, México',
+    'Buenos Aires, Ciudad de Buenos Aires, Argentina',
+    'Mar del Plata, Buenos Aires, Argentina',
+    'Bariloche, Río Negro, Argentina',
+    'Puerto Iguazú, Misiones, Argentina',
+    'Mendoza, Mendoza, Argentina',
+    'Rio de Janeiro, Rio de Janeiro, Brasil',
+    'Florianópolis, Santa Catarina, Brasil',
+    'Salvador, Bahía, Brasil',
+    'Miami, Florida, EE.UU.',
+    'Orlando, Florida, EE.UU.',
+    'Madrid, España',
+    'Barcelona, España',
+  ];
+
+  const FEATURED_DESTINATIONS = [
+    { name: 'Buenos Aires, Ciudad de Buenos Aires, Argentina', thumb: 'linear-gradient(180deg,#9cc7e0 0%,#6a90b5 45%,#3e5274 100%)' },
+    { name: 'Rio de Janeiro, Rio de Janeiro, Brasil',          thumb: 'linear-gradient(180deg,#f3b969 0%,#e88747 50%,#5b6f8b 100%)' },
+    { name: 'Puerto Iguazú, Misiones, Argentina',              thumb: 'linear-gradient(180deg,#a8d7c7 0%,#5fa68e 50%,#2a5945 100%)' },
+    { name: 'Playa del Carmen, Quintana Roo, México',          thumb: 'linear-gradient(180deg,#7cd5d6 0%,#3aa9b8 50%,#dcc187 100%)' },
+    { name: 'Bariloche, Río Negro, Argentina',                 thumb: 'linear-gradient(180deg,#cfe1ec 0%,#7da5be 50%,#3a5c79 100%)' },
+  ];
+
+  const PIN_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>`;
+  const CROSSHAIR_SVG = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="1" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="1" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="23" y2="12"/></svg>`;
+  const STAR_SVG = `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+
+  function openLocation(opts = {}) {
+    const root = document.createElement('div');
+    const quickLabel = opts.quickLabel || 'Alojamientos cercanos a mí';
+    const placeholder = opts.placeholder || 'Destino';
+    const helper = opts.helper || 'Ingresá al menos 3 letras y esperá los resultados.';
+    const showQuick = opts.showQuick !== false;
+    const showFeatured = opts.showFeatured !== false;
+
+    root.innerHTML = `
+      <div class="loc-input-wrap">
+        <span class="loc-input-icon">${PIN_SVG}</span>
+        <input class="loc-input" placeholder="${placeholder}" autofocus />
+      </div>
+      <div class="loc-helper">${helper}</div>
+      ${showQuick ? `
+        <button class="loc-quick" data-quick="nearby">
+          <span class="loc-quick-icon">${CROSSHAIR_SVG}</span>
+          <span class="loc-quick-text">${quickLabel}</span>
+        </button>
+      ` : ''}
+      <div class="loc-default">
+        ${showFeatured ? `
+          <div class="loc-section-head">${STAR_SVG} DESTINOS MÁS BUSCADOS</div>
+          <ul class="loc-results">
+            ${FEATURED_DESTINATIONS.map(d => `
+              <li class="loc-result" data-name="${d.name}">
+                <div class="loc-result-thumb" style="background:${d.thumb}"></div>
+                <div class="loc-result-name">${d.name}</div>
+              </li>
+            `).join('')}
+          </ul>
+        ` : ''}
+      </div>
+      <ul class="loc-results loc-typed" style="display:none"></ul>
+    `;
+
+    const input = root.querySelector('.loc-input');
+    const defaultView = root.querySelector('.loc-default');
+    const typedResults = root.querySelector('.loc-typed');
+
+    function pick(name) {
+      opts.onApply && opts.onApply(name);
+      closeSheet();
+    }
+    root.querySelectorAll('.loc-default .loc-result').forEach(li => {
+      li.onclick = () => pick(li.dataset.name);
+    });
+    const quick = root.querySelector('[data-quick="nearby"]');
+    if (quick) quick.onclick = () => pick(quickLabel);
+
+    function update() {
+      const q = input.value.trim().toLowerCase();
+      if (!q) {
+        defaultView.style.display = '';
+        typedResults.style.display = 'none';
+        return;
+      }
+      defaultView.style.display = 'none';
+      typedResults.style.display = '';
+      const matches = LOC_SAMPLES.filter(l => l.toLowerCase().includes(q)).slice(0, 8);
+      if (!matches.length) {
+        typedResults.innerHTML = `<li style="padding:14px;color:#777;font-size:13px;text-align:center">Sin resultados</li>`;
+        return;
+      }
+      typedResults.innerHTML = matches.map(name => {
+        const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+        const html = name.replace(re, '<b>$1</b>');
+        return `<li class="loc-result compact" data-name="${name}">
+          <span class="loc-result-thumb">${PIN_SVG}</span>
+          <span class="loc-result-name">${html}</span>
+        </li>`;
+      }).join('');
+      typedResults.querySelectorAll('.loc-result').forEach(li => {
+        li.onclick = () => pick(li.dataset.name);
+      });
+    }
+    input.addEventListener('input', update);
+
+    openSheet({ title: opts.title || '¿A dónde querés ir?', body: root, hideCta: true });
+    setTimeout(() => input.focus(), 100);
+  }
+
+  // ---------- Picker routing ----------
+  function handlePickerTap(target) {
+    const picker = target.dataset.picker;
+    if (picker === 'location') {
+      openLocation({
+        title: target.dataset.title || '¿A dónde querés ir?',
+        placeholder: target.dataset.placeholder || 'Destino',
+        helper: target.dataset.helper,
+        quickLabel: target.dataset.quick,
+        showQuick: target.dataset.quick !== undefined && target.dataset.quick !== '',
+        showFeatured: target.dataset.featured !== 'false',
+      });
+    } else if (picker === 'calendar') {
+      openCalendar({ title: target.dataset.title || 'Seleccioná las fechas' });
+    } else if (picker === 'counter-rooms') {
+      openCounter({
+        title: 'Habitaciones',
+        rows: [
+          { key: 'rooms', label: 'Habitaciones', min: 1, max: 8, value: 1 },
+          { key: 'adults', label: 'Adultos', hint: 'Desde 18 años', min: 1, max: 9, value: 2 },
+          { key: 'kids', label: 'Niños', hint: '0 a 17 años', min: 0, max: 6, value: 0 },
+        ]
+      });
+    } else if (picker === 'counter-pax') {
+      openCounter({
+        title: 'Pasajeros',
+        rows: [
+          { key: 'adults', label: 'Adultos', hint: 'Desde 18 años', min: 1, max: 9, value: 1 },
+          { key: 'kids', label: 'Niños', hint: '0 a 17 años', min: 0, max: 6, value: 0 },
+        ]
+      });
+    } else if (picker === 'counter-pax-class') {
+      openCounter({
+        title: 'Pasajeros',
+        rows: [
+          { key: 'adults', label: 'Adultos', hint: 'Desde 18 años', min: 1, max: 9, value: 2 },
+          { key: 'kids', label: 'Niños', hint: '0 a 17 años', min: 0, max: 6, value: 0 },
+          { key: 'infants', label: 'Bebés', hint: '0 a 23 meses', min: 0, max: 4, value: 0 },
+        ]
+      });
+    } else if (picker === 'time') {
+      openCounter({
+        title: 'Hora',
+        rows: [
+          { key: 'hour', label: 'Hora', min: 0, max: 23, value: 11 },
+          { key: 'minute', label: 'Minutos', min: 0, max: 55, value: 0 },
+        ]
+      });
+    }
+  }
+
+  stack.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-picker]');
+    if (!t) return;
+    e.stopPropagation();
+    handlePickerTap(t);
+  }, true);
+
+  // ---------- Boot ----------
+  byId[HOME].classList.add('active');
+  initToggles();
+})();
+  </script>
+</body>
+</html>
